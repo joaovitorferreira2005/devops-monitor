@@ -1,0 +1,19 @@
+name: CI-CD DevOps Monitor
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test-build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: docker build -t devops-monitor .
+      - name: Implantação temporária e validação
+        run: |
+          docker run -d --name monitor -p 3000:3000 devops-monitor
+          curl --retry 15 --retry-connrefused --retry-delay 1 --fail http://localhost:3000/health
+      - name: Logs da implantação
+        if: always()
+        run: docker logs monitor || true
